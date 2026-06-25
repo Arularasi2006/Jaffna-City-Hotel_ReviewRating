@@ -5,7 +5,7 @@
   <style>
     body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; }
     .header { background: #0f172a; color: white; text-align: center; padding: 20px; }
-    .logo { width: 130px; border-radius: 10px; }
+    .logo { width: 180px; border-radius: 10px; }
     .container { width: 420px; margin: 20px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.15); }
     input, textarea { width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 15px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
     button { width: 100%; background: green; color: white; padding: 10px; border: none; cursor: pointer; font-weight: bold; border-radius: 5px; }
@@ -28,22 +28,26 @@
   <img src="logo.jpeg" class="logo" alt="Jaffna City Hotel Logo">
   <h2>Jaffna City Hotel Pvt Ltd</h2>
   <p>Customer Reviews System</p>
-  <p><a class="contact-link" href="mailto:Info@tilkohotels.com">Info@tilkohotels.com</a></p>
+  <p><a class="contact-link" id="contactLink" href="#" target="_blank">Info@tilkohotels.com</a></p>
 </div>
 <div class="container">
   <form id="reviewForm">
     <label>Name</label>
     <input type="text" id="name" placeholder="Enter your full name" required>
     <span class="error" id="nameError">Name is required</span>
+
     <label>Phone</label>
-    <input type="number" id="phone" placeholder="Enter your phone number" required>
+    <input type="text" id="phone" placeholder="Enter your phone number" required>
     <span class="error" id="phoneError">Phone must be a valid number</span>
+
     <label>Email</label>
     <input type="email" id="email" placeholder="Enter your email address" required>
     <span class="error" id="emailError">Email must be valid</span>
+
     <label>Review</label>
     <textarea id="review" placeholder="Write your review here..." rows="4" required></textarea>
     <span class="error" id="reviewError">Review is required</span>
+
     <div class="rating-group">
       <label>Overall Experience</label>
       <div class="star-rating" id="overallStars">
@@ -56,14 +60,19 @@
       <input type="hidden" id="rating_overall">
       <span class="error" id="ratingError">Overall Experience rating is required</span>
     </div>
+
     <button type="submit" id="submitBtn" disabled>Submit Review</button>
   </form>
+
   <div class="success" id="successMessage">Successfully submitted.</div>
 </div>
 
 <script>
 const overallStars = document.querySelectorAll('#overallStars .star');
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyf9k-7-DcArrNV1vJU2FMGUIqR513MZ3OaUR3_4Vsl4b6wWJIs0iKx28pCmduFwXPfjQ/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxj0dU5vpWtsdJMK7ZUFcBLW17AC7QoApG8NK5h5x0_M_sXgq6R7zMq08zy48xV0_5vDw/exec';
+const TRAVEL_URL = 'https://www.google.com/travel/search?q=tilko%20jaffna%20city%20hotel';
+
+document.getElementById('contactLink').href = TRAVEL_URL;
 
 function getRatingValue() {
   return parseInt(document.getElementById('rating_overall').value || '0', 10);
@@ -71,9 +80,7 @@ function getRatingValue() {
 
 function setRating(value) {
   document.getElementById('rating_overall').value = value;
-  overallStars.forEach(star => {
-    star.classList.toggle('active', parseInt(star.dataset.value, 10) <= value);
-  });
+  overallStars.forEach(star => star.classList.toggle('active', parseInt(star.dataset.value, 10) <= value));
 }
 
 function validateInputs() {
@@ -85,12 +92,11 @@ function validateInputs() {
   let valid = true;
 
   if (!name) { document.getElementById('nameError').style.display = 'block'; valid = false; } else { document.getElementById('nameError').style.display = 'none'; }
-  if (!phone || isNaN(phone)) { document.getElementById('phoneError').style.display = 'block'; valid = false; } else { document.getElementById('phoneError').style.display = 'none'; }
+  if (!phone || !/^[0-9()+\-\s]{6,}$/.test(phone)) { document.getElementById('phoneError').style.display = 'block'; valid = false; } else { document.getElementById('phoneError').style.display = 'none'; }
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) { document.getElementById('emailError').style.display = 'block'; valid = false; } else { document.getElementById('emailError').style.display = 'none'; }
   if (!review) { document.getElementById('reviewError').style.display = 'block'; valid = false; } else { document.getElementById('reviewError').style.display = 'none'; }
   if (!rating) { document.getElementById('ratingError').style.display = 'block'; valid = false; } else { document.getElementById('ratingError').style.display = 'none'; }
-
   return valid;
 }
 
@@ -121,7 +127,7 @@ document.getElementById('reviewForm').addEventListener('submit', function(e) {
 
   const payload = {
     name: document.getElementById('name').value.trim(),
-    phone: parseInt(document.getElementById('phone').value.trim(), 10),
+    phone: document.getElementById('phone').value.trim(),
     email: document.getElementById('email').value.trim(),
     review: document.getElementById('review').value.trim(),
     rating_overall: getRatingValue()
@@ -131,24 +137,25 @@ document.getElementById('reviewForm').addEventListener('submit', function(e) {
     method: 'POST',
     body: new URLSearchParams(payload)
   })
-    .then(response => {
-      if (!response.ok) throw new Error('Network response not ok');
-      return response.json();
-    })
-    .then(data => {
-      if (data.status === 'ok') {
-        document.getElementById('reviewForm').reset();
-        setRating(0);
-        checkFormCompletion();
-        document.getElementById('successMessage').style.display = 'block';
-      } else {
-        alert('Submission failed. Try again.');
-      }
-    })
-    .catch(err => {
-      console.error(err);
-      alert('Submission failed. Check console for details.');
-    });
+  .then(response => {
+    if (!response.ok) throw new Error('Network response not ok');
+    return response.json();
+  })
+  .then(data => {
+    if (data.status === 'ok') {
+      document.getElementById('reviewForm').reset();
+      setRating(0);
+      checkFormCompletion();
+      document.getElementById('successMessage').style.display = 'block';
+      window.open(TRAVEL_URL, '_blank');
+    } else {
+      alert('Submission failed. Try again.');
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    alert('Submission failed. Check console for details.');
+  });
 });
 
 checkFormCompletion();
